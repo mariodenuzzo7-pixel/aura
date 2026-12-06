@@ -19,8 +19,8 @@
    PICTURE: la lista delle missioni del giorno e il calendario di 8 settimane.
    COLOUR and TYPE: carta #fbfaf7, inchiostro #1b1b1f, un blu #2f5bea (di notte: grafite e blu chiaro); Instrument Serif per i titoli, Inter per il resto.
    LAYOUT: colonna da telefono (max 520px), barra tab in basso, safe-area iOS. */
-:root{--bg:#fbfaf7;--card:#fff;--ink:#1b1b1f;--soft:#6b6b73;--faint:#8a8a92;--line:#e6e4dd;--line2:#ecebe5;--blue:#2f5bea;--miss:#f2c9bd;--bord:#d8d6cf;--h1:#c9d4f8;--h2:#93a9f0;--h3:#5b7de6;--red:#b4321f;--tint:#eef2fe;--onink:#fff}
-:root[data-theme=dark]{--bg:#141416;--card:#1d1d21;--ink:#ecebe5;--soft:#a0a0a8;--faint:#7c7c84;--line:#2e2e34;--line2:#26262b;--blue:#7d97ff;--miss:#7a3d33;--bord:#3a3a40;--h1:#283461;--h2:#3a4f9c;--h3:#5873d6;--red:#ff8a75;--tint:#232a45;--onink:#141416}
+:root{--bg:#fbfaf7;--card:#fff;--ink:#1b1b1f;--soft:#6b6b73;--faint:#8a8a92;--line:#e6e4dd;--line2:#ecebe5;--blue:#2f5bea;--miss:#f2c9bd;--bord:#d8d6cf;--h1:#c9d4f8;--h2:#93a9f0;--h3:#5b7de6;--red:#b4321f;--tint:#eef2fe;--onink:#fff;--w1:#8fc8ff;--w2:#2f7bff}
+:root[data-theme=dark]{--bg:#141416;--card:#1d1d21;--ink:#ecebe5;--soft:#a0a0a8;--faint:#7c7c84;--line:#2e2e34;--line2:#26262b;--blue:#7d97ff;--miss:#7a3d33;--bord:#3a3a40;--h1:#283461;--h2:#3a4f9c;--h3:#5873d6;--red:#ff8a75;--tint:#232a45;--onink:#141416;--w1:#5aa8ff;--w2:#2a5fd6}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 Inter,system-ui,sans-serif;-webkit-tap-highlight-color:transparent;overflow-x:clip}
 h1,h2{font-family:'Instrument Serif',Georgia,serif;font-weight:400;margin:0;line-height:1.05;text-wrap:balance}
@@ -91,6 +91,18 @@ button:disabled{cursor:default}
 .troph span{display:block;font-size:11px;color:var(--soft);margin-top:3px;line-height:1.3}
 .troph.lock{opacity:.4;background:transparent}
 .troph svg{display:block;margin-bottom:6px}
+.water{display:grid;grid-template-columns:118px minmax(0,1fr);gap:14px;align-items:center;border:1px solid var(--line);border-radius:18px;background:var(--card);padding:14px 14px 12px;margin:6px 0 10px}
+.water svg.glass{width:118px;height:168px;display:block;overflow:visible}
+.wv{animation:wave 3.4s linear infinite}.wv2{animation:wave 5.5s linear infinite reverse}
+@keyframes wave{to{transform:translateX(-120px)}}
+.lvl{transition:transform 1s cubic-bezier(.3,1.35,.5,1)}
+.bub{opacity:0}.water.wfull .bub{animation:bub 2.6s ease-in infinite}
+@keyframes bub{0%{opacity:0;transform:translateY(0)}15%{opacity:.9}100%{opacity:0;transform:translateY(-120px)}}
+.water.pop svg.glass{animation:pop .7s ease}@keyframes pop{40%{transform:scale(1.07) rotate(-3deg)}70%{transform:scale(.98) rotate(2deg)}}
+.wbig{font-size:34px;font-weight:600;letter-spacing:-.5px;line-height:1;font-variant-numeric:tabular-nums}
+.wbtn{display:flex;justify-content:space-between;align-items:center;width:100%;min-height:44px;border-radius:12px;padding:0 12px;background:var(--tint);margin-top:6px;font-size:14px}
+.wbtn b{font-weight:600}
+.sips{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px 10px;font-size:12px;color:var(--soft);border-top:1px solid var(--line2);padding-top:8px}
 .chart{position:relative;height:150px}
 .chart svg{position:absolute;inset:0;width:100%;height:100%}
 </style>
@@ -113,6 +125,7 @@ button:disabled{cursor:default}
   </div>
   <div class="sec">
     <div class="lbl" id="oMissLbl">Missioni</div>
+    <div id="oWater"></div>
     <div id="oTasks"></div>
   </div>
   <button class="ch sec hide" id="oCh" data-go="premi"></button>
@@ -242,7 +255,7 @@ button:disabled{cursor:default}
 .big{font-size:44px;font-weight:600;letter-spacing:-1px;font-variant-numeric:tabular-nums}
 .toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 70px);transform:translate(-50%,16px);opacity:0;background:var(--ink);color:var(--onink);padding:9px 16px;border-radius:99px;font-size:14px;z-index:40;transition:.25s;max-width:90vw;text-align:center;pointer-events:none}
 .toast.on{transform:translate(-50%,0);opacity:1}
-@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 <nav class="tabs" id="tabs"><div>
   <button data-v="oggi" aria-current="page">Oggi</button>
@@ -341,7 +354,7 @@ function rollover(){
     S.lastDay=addD(D,1);
   }
   const keys=Object.keys(S.hist).sort();if(keys.length>400)for(const k of keys.slice(0,keys.length-400))delete S.hist[k];
-  for(const h of S.habits){for(const k of Object.keys(h.prog))if(k<addD(t,-60))delete h.prog[k]}
+  for(const h of S.habits){for(const k of Object.keys(h.prog))if(k<addD(t,-60))delete h.prog[k];if(h.sips)for(const k of Object.keys(h.sips))if(k<addD(t,-60))delete h.sips[k]}
   if(n&&msgs.length)S.notes=msgs.slice(-2);
   ensureWeek();
   if(n)save();
@@ -439,10 +452,11 @@ function renderOggi(){
   let cells='';for(let i=55;i>=0;i--){const d=addD(t,-i);let f=0;if(d===t){f=act.length?done/act.length:0}else if(S.hist[d]&&S.hist[d].t){f=S.hist[d].d/S.hist[d].t}cells+='<i style="background:'+heatShade(f)+'" title="'+d+'"></i>'}
   $('oHeat').innerHTML=cells;
   $('oMissLbl').textContent=act.length?'Missioni · '+done+' di '+act.length:'Missioni';
-  const order={mattina:0,pranzo:1,qualsiasi:2,sera:3};
-  $('oTasks').innerHTML=isVac(t)?'<div class="empty">Sei in pausa vacanza: niente missioni e niente penalità. Riprendi da Abitudini.</div>':act.length?act.slice().sort((x,y)=>order[x.moment]-order[y.moment]).map(h=>{const on=h.done.includes(t);
+  const order={mattina:0,pranzo:1,qualsiasi:2,sera:3},wat=isVac(t)?[]:act.filter(isWater),lst=act.filter(h=>!isWater(h));
+  renderWater(wat);
+  $('oTasks').innerHTML=isVac(t)?'<div class="empty">Sei in pausa vacanza: niente missioni e niente penalità. Riprendi da Abitudini.</div>':lst.length?lst.slice().sort((x,y)=>order[x.moment]-order[y.moment]).map(h=>{const on=h.done.includes(t);
     if(isQty(h)){const v=h.prog[t]||0;return '<div class="task'+(on?' done':'')+'"><button class="chk" data-q="'+h.id+'" aria-label="'+esc(h.name)+': aggiorna"><span>'+(on?CHECK:'+')+'</span></button><div class="tn"><b>'+esc(h.name)+'</b><div class="mini"><i style="width:'+Math.min(100,v/h.target*100)+'%"></i></div></div><span class="tag">'+num(v)+' / '+num(h.target)+' '+esc(h.unit||'')+'</span></div>'}
-    return '<div class="task'+(on?' done':'')+'"><button class="chk" data-h="'+h.id+'" aria-pressed="'+on+'" aria-label="'+esc(h.name)+'"><span>'+CHECK+'</span></button><div class="tn"><b>'+esc(h.name)+'</b></div><span class="tag">'+AREAS[h.area]+(h.mode==='hard'?' · Hard':'')+'</span></div>'}).join(''):S.habits.length?'<div class="empty">Oggi niente in programma. Se vuoi, c\'è la side quest.</div>':'<div class="empty">Nessuna missione. Aggiungi la prima da Abitudini.</div>';
+    return '<div class="task'+(on?' done':'')+'"><button class="chk" data-h="'+h.id+'" aria-pressed="'+on+'" aria-label="'+esc(h.name)+'"><span>'+CHECK+'</span></button><div class="tn"><b>'+esc(h.name)+'</b></div><span class="tag">'+AREAS[h.area]+(h.mode==='hard'?' · Hard':'')+'</span></div>'}).join(''):wat.length?'':S.habits.length?'<div class="empty">Oggi niente in programma. Se vuoi, c\'è la side quest.</div>':'<div class="empty">Nessuna missione. Aggiungi la prima da Abitudini.</div>';
   const ch=S.week&&S.week.ch;
   if(ch){const p=chProgress();$('oCh').innerHTML='<div class="row sp small"><span>Sfida della settimana</span><span>'+(ch.done?'vinta':'+'+ch.reward+' aura')+'</span></div><div style="margin-top:4px">'+esc(ch.text)+'</div><div class="row" style="gap:10px;margin-top:8px"><div class="bar" style="flex:1"><i style="width:'+Math.min(100,p/ch.target*100)+'%"></i></div><span class="small">'+Math.min(p,ch.target)+' di '+ch.target+'</span></div>';$('oCh').classList.remove('hide')}else $('oCh').classList.add('hide');
   const q=questToday();$('oQuestTxt').textContent=q.done?'Fatta. Domani ne arriva un\'altra.':questText(q.k);$('oQuestLbl').textContent='Side quest · '+(q.done?'completata':'+200');
@@ -458,7 +472,44 @@ function qtySheet(h){if(!h)return;const t=today();let v=h.prog[t]||0;const step=
   sheet('<div class="small">'+AREAS[h.area]+' · obiettivo '+num(h.target)+' '+esc(h.unit||'')+'</div><h2>'+esc(h.name)+'</h2><div class="row" style="align-items:baseline;gap:8px;margin-top:14px"><span class="big" id="qVal"></span><span class="muted">'+esc(h.unit||'')+'</span></div><div class="bar" style="margin-top:8px"><i id="qBar"></i></div><div class="grid3" style="margin-top:16px"><button class="btn" id="qMinus">−'+num(step)+'</button><button class="btn" id="qPlus">+'+num(step)+'</button><button class="btn" id="qAll">Tutto</button></div><div class="field"><label for="qIn">Oppure scrivi il valore</label><input id="qIn" inputmode="decimal" placeholder="'+num(v)+'"></div><button class="btn fill w" style="margin-top:16px" id="qOk">Salva</button>');
   draw();$('qMinus').onclick=()=>{v=Math.max(0,+(v-step).toFixed(2));draw()};$('qPlus').onclick=()=>{v=+(v+step).toFixed(2);draw()};$('qAll').onclick=()=>{v=Math.max(v,h.target);draw()};
   $('qIn').oninput=()=>{const x=parseNum($('qIn').value);if(!isNaN(x)&&x>=0){v=x;draw()}};
-  $('qOk').onclick=()=>{h.prog[t]=v;const msg=toggleHabit(h,v>=h.target);closeSheet();commit(msg||'Salvato')}}
+  $('qOk').onclick=()=>{if(isWater(h)){h.sips=h.sips||{};const L=h.sips[t]=h.sips[t]||[];const cur=L.reduce((x,y)=>x+y[1],0);if(Math.abs(v-cur)>1e-9){const n=new Date();L.push([String(n.getHours()).padStart(2,'0')+':'+String(n.getMinutes()).padStart(2,'0'),+(v-cur).toFixed(3)])}}h.prog[t]=v;const msg=toggleHabit(h,v>=h.target);closeSheet();commit(msg||'Salvato')}}
+
+
+// ---------- Acqua ----------
+const WUNITS={l:1,lt:1,litro:1,litri:1,ml:1000,bicchiere:4,bicchieri:4};
+const isWater=h=>isQty(h)&&(/acqua|water/i.test(h.name)||(h.unit||'').toLowerCase() in WUNITS);
+function wSizes(h){const k=WUNITS[(h.unit||'litri').toLowerCase()]||1;return k===4?[[1,'Bicchiere'],[2,'Due bicchieri']]:[[0.25*k,'Bicchiere'],[0.5*k,'Bottiglietta']]}
+function paceFrac(){const n=new Date(),m=n.getHours()*60+n.getMinutes();return clamp((m-8*60)/(14*60),0,1)}
+const wPrev={};let wPop=null;
+function renderWater(list){
+  const t=today();
+  $('oWater').innerHTML=list.map(h=>{
+    const v=h.prog[t]||0,f=Math.min(1,v/h.target),full=v>=h.target,pf=paceFrac(),Y=166-f*150,py=166-pf*150,unit=esc(h.unit||'L');
+    const exp=h.target*pf,diff=exp-v;
+    const status=full?'Obiettivo raggiunto. Ottimo lavoro.':diff<=h.target*0.05?'Sei in pari con il ritmo della giornata.':'Sei indietro di '+num(+diff.toFixed(2))+' '+unit+': un bicchiere adesso?';
+    const sips=(h.sips&&h.sips[t])||[];const prevY=wPrev[h.id]!==undefined?wPrev[h.id]:Y;wPrev[h.id]=Y;
+    const bubbles=[[38,150,0],[60,158,.8],[82,152,1.6],[50,160,2.1]].map(b=>'<circle class="bub" cx="'+b[0]+'" cy="'+b[1]+'" r="3" style="fill:#fff;fill-opacity:.7;animation-delay:'+b[2]+'s"/>').join('');
+    return '<div class="water'+(full?' wfull':'')+(wPop===h.id?' pop':'')+'" data-wid="'+h.id+'">'+
+      '<svg class="glass" viewBox="0 0 120 170" role="img" aria-label="Bicchiere pieno al '+Math.round(f*100)+'%"><defs><clipPath id="cg'+h.id+'"><path d="M12 8 L108 8 L96 158 Q95 166 87 166 L33 166 Q25 166 24 158 Z"/></clipPath><linearGradient id="wg'+h.id+'" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--w1)"/><stop offset="1" style="stop-color:var(--w2)"/></linearGradient></defs>'+
+      '<g clip-path="url(#cg'+h.id+')"><rect x="0" y="0" width="120" height="170" style="fill:var(--tint)"/>'+
+      '<g class="lvl" style="transform:translateY('+prevY+'px)" data-y="'+Y+'"><path class="wv2" d="M0 0 Q15 -7 30 0 T60 0 T90 0 T120 0 T150 0 T180 0 T210 0 T240 0 V200 H0 Z" style="fill:var(--w1);fill-opacity:.55"/><path class="wv" d="M0 2 Q15 -5 30 2 T60 2 T90 2 T120 2 T150 2 T180 2 T210 2 T240 2 V200 H0 Z" style="fill:url(#wg'+h.id+')"/></g>'+bubbles+'</g>'+
+      (full?'':'<line x1="2" y1="'+py+'" x2="118" y2="'+py+'" style="stroke:var(--ink);stroke-width:1.2;stroke-dasharray:3 4;opacity:.55"/><text x="'+(34+ (166-py)*0.08)+'" y="'+(py+11)+'" font-size="9" style="fill:var(--ink);opacity:.6">ritmo</text>')+
+      '<path d="M12 8 L108 8 L96 158 Q95 166 87 166 L33 166 Q25 166 24 158 Z" style="fill:none;stroke:var(--ink);stroke-width:2.2;stroke-linejoin:round"/><path d="M22 20 L30 140" style="stroke:#fff;stroke-opacity:.45;stroke-width:4;stroke-linecap:round"/></svg>'+
+      '<div><div class="small">'+esc(h.name)+'</div><div style="margin-top:4px"><span class="wbig">'+num(+v.toFixed(2))+'</span><span class="muted"> / '+num(h.target)+' '+unit+'</span></div><div class="small" style="margin-top:4px;min-height:32px">'+status+'</div>'+
+      wSizes(h).map(([a,lbl])=>'<button class="wbtn" data-sip="'+h.id+'|'+a+'"><span>'+lbl+'</span><b>+'+num(a)+' '+unit+'</b></button>').join('')+
+      '<div class="row sp" style="margin-top:6px"><button class="small" style="min-height:32px" data-undo="'+h.id+'"'+(sips.length?'':' disabled')+'>Annulla l\'ultimo</button><button class="small" style="min-height:32px" data-q="'+h.id+'">Correggi</button></div></div>'+
+      (sips.length?'<div class="sips">'+sips.map(x=>'<span>'+x[0]+' · '+(x[1]>=0?'+':'')+num(x[1])+'</span>').join('')+'</div>':'')+'</div>'}).join('');
+  wPop=null;
+  requestAnimationFrame(()=>requestAnimationFrame(()=>$('oWater').querySelectorAll('.lvl').forEach(g=>g.style.transform='translateY('+g.dataset.y+'px)')));
+}
+function addSip(h,a){const t=today();h.sips=h.sips||{};const L=h.sips[t]=h.sips[t]||[];const n=new Date();
+  if(a>0)L.push([String(n.getHours()).padStart(2,'0')+':'+String(n.getMinutes()).padStart(2,'0'),a]);else L.pop();
+  const before=h.done.includes(t);h.prog[t]=+L.reduce((s,x)=>s+x[1],0).toFixed(3);
+  const msg=toggleHabit(h,h.prog[t]>=h.target);
+  if(!before&&h.done.includes(t)){wPop=h.id;commit('Obiettivo acqua raggiunto · '+msg)}else commit(a>0?'+'+num(a)+' '+(h.unit||'L'):'Tolto')}
+$('oWater').addEventListener('click',e=>{const s=e.target.closest('[data-sip]');if(s){const[id,a]=s.dataset.sip.split('|');const h=S.habits.find(x=>x.id===id);if(h)addSip(h,+a);return}
+  const u=e.target.closest('[data-undo]');if(u){const h=S.habits.find(x=>x.id===u.dataset.undo);if(h&&h.sips&&h.sips[today()]&&h.sips[today()].length)addSip(h,-1);return}
+  const q=e.target.closest('[data-q]');if(q)qtySheet(S.habits.find(x=>x.id===q.dataset.q))});
 
 // ---------- Abitudini ----------
 function strip(h){const t=today();let s='';for(let i=13;i>=0;i--){const d=addD(t,-i);const due=!h.days||h.days.includes(dow(d));let cls='',c='';if(h.done.includes(d))c='var(--blue)';else if(!due||isVac(d))cls=' class="off"';else if(d<t&&d>=h.created&&!h.paused)c='var(--miss)';s+='<i'+cls+(c?' style="background:'+c+'"':'')+'></i>'}return s}
