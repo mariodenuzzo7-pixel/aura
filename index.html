@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Aura">
+<meta name="theme-color" content="#fbfaf7">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<title>Aura</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: diario personale, sobrio, parla a Mario in seconda persona.
+   IDEA: un quaderno ben tenuto: righe sottili, numeri chiari, un calendario a quadratini.
+   PICTURE: la lista delle missioni del giorno e il calendario di 8 settimane.
+   COLOUR and TYPE: carta #fbfaf7, inchiostro #1b1b1f, un blu #2f5bea; Instrument Serif per i titoli, Inter per il resto.
+   LAYOUT: colonna da telefono (max 520px), barra tab in basso, safe-area iOS. */
+:root{--bg:#fbfaf7;--card:#fff;--ink:#1b1b1f;--soft:#6b6b73;--line:#e6e4dd;--line2:#ecebe5;--blue:#2f5bea;--miss:#f2c9bd;--hard:#1b1b1f}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 Inter,system-ui,sans-serif;-webkit-tap-highlight-color:transparent;overflow-x:clip}
+h1,h2{font-family:'Instrument Serif',Georgia,serif;font-weight:400;margin:0;line-height:1.05;text-wrap:balance}
+h1{font-size:40px}h2{font-size:26px}
+button,input,select,textarea{font:inherit;color:inherit;font-size:16px}
+button{cursor:pointer;background:none;border:0;padding:0}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.hide{display:none!important}
+.app{max-width:520px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 24px) 20px calc(env(safe-area-inset-bottom) + 96px)}
+.muted{color:var(--soft);font-size:13px}
+.small{font-size:12px;color:var(--soft)}
+.rule{border-top:1px solid var(--line)}
+.row{display:flex;align-items:center;gap:12px}
+.sp{justify-content:space-between}
+.sec{margin-top:18px}
+.lbl{font-size:12px;color:var(--soft);margin-bottom:4px}
+.bar{height:4px;background:var(--line);border-radius:2px;position:relative}
+.bar i{display:block;height:100%;background:var(--blue);border-radius:2px;transition:width .4s}
+.stats{display:flex;align-items:flex-end;gap:18px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:10px 0;margin-top:14px}
+.stats b{display:block;font-size:22px;font-weight:600}
+.heat{display:grid;grid-template-columns:repeat(14,minmax(0,1fr));gap:4px}
+.heat i{aspect-ratio:1;border-radius:3px;background:var(--line)}
+.task{display:flex;align-items:center;gap:12px;padding:6px 0;border-bottom:1px solid var(--line2);min-height:52px}
+.task:last-child{border-bottom:0}
+.chk{flex:none;width:44px;height:44px;display:grid;place-items:center}
+.chk span{width:26px;height:26px;border-radius:50%;border:1.5px solid #b9b8b1;display:grid;place-items:center;transition:background .15s}
+.chk svg{opacity:0;width:13px;height:13px}
+.task.done .chk span{background:var(--ink);border-color:var(--ink)}
+.task.done .chk svg{opacity:1}
+.task.done .tn{color:#8a8a92;text-decoration:line-through}
+.tn{flex:1}
+.tag{font-size:12px;color:var(--soft);white-space:nowrap}
+.card{border:1px solid var(--line);border-radius:14px;background:var(--card);padding:12px 14px}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.btn{min-height:44px;border-radius:99px;padding:0 18px;border:1px solid var(--ink);font-size:14px}
+.btn.fill{background:var(--ink);color:#fff}
+.btn.blue{background:var(--blue);border-color:var(--blue);color:#fff}
+.btn.ghost{border-color:#d8d6cf;color:var(--soft)}
+.btn.w{width:100%}
+.quest{background:var(--ink);color:var(--bg);border-radius:16px;padding:16px}
+.quest .q{font-family:'Instrument Serif',serif;font-size:27px;line-height:1.1;margin-top:6px}
+.quest .btn{border-color:#6b6b73;color:var(--bg)}
+.quest .btn.fill{background:var(--bg);color:var(--ink);border-color:var(--bg)}
+.timer{font-size:52px;font-weight:600;letter-spacing:-1px;line-height:1;font-variant-numeric:tabular-nums}
+.play{width:56px;height:56px;border-radius:50%;background:var(--blue);display:grid;place-items:center;flex:none}
+.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.seg button{min-height:38px;border:1px solid #d8d6cf;border-radius:99px;font-size:13px}
+.seg button.on{background:var(--ink);border-color:var(--ink);color:#fff}
+.hab{border-bottom:1px solid var(--line2);padding:10px 0 12px}
+.hab .tick{position:absolute;top:-3px;width:2px;height:10px;background:var(--ink)}
+.strip{display:grid;grid-template-columns:repeat(14,10px);gap:3px}
+.strip i{width:10px;height:10px;border-radius:2px;background:var(--line)}
+.link{display:flex;justify-content:space-between;align-items:center;width:100%;padding:12px 0;border-bottom:1px solid var(--line2);text-align:left;min-height:44px}
+.link:last-child{border-bottom:0}
+.round{width:44px;height:44px;border-radius:50%;background:var(--ink);display:grid;place-items:center;flex:none}
+.note{background:#eef2fe;border-radius:12px;padding:10px 12px;font-size:13px;margin-top:12px}
+.empty{color:var(--soft);padding:14px 0}
+</style>
+</head>
+<body>
+<div class="app">
+
+<section id="v-oggi">
+  <div class="muted" id="oDate"></div>
+  <h1 id="oTitle">Buongiorno.</h1>
+  <div class="stats">
+    <div><b id="oAura">0</b><span class="small">aura</span></div>
+    <div><b id="oStreak">0</b><span class="small">giorni di fila</span></div>
+    <div style="flex:1"><div class="bar"><i id="oLv" style="width:0"></i></div><div class="small" style="margin-top:6px" id="oLvTxt"></div></div>
+  </div>
+  <div class="note hide" id="oNote"></div>
+  <div class="sec">
+    <div class="row sp small" style="margin-bottom:6px"><span>Ultime 8 settimane</span><span>più scuro = più missioni</span></div>
+    <div class="heat" id="oHeat" aria-label="Calendario delle ultime 8 settimane"></div>
+  </div>
+  <div class="sec">
+    <div class="lbl" id="oMissLbl">Missioni</div>
+    <div id="oTasks"></div>
+  </div>
+  <div class="grid2 sec">
+    <button class="card" style="text-align:left" id="oQuest" data-go="quest"><div class="small" id="oQuestLbl">Side quest · +200</div><div style="font-family:'Instrument Serif',serif;font-size:19px;line-height:1.15;margin-top:2px" id="oQuestTxt"></div></button>
+    <button class="card" style="text-align:left;display:flex;flex-direction:column;justify-content:space-between" data-go="quest"><div class="small">Concentrazione</div><div style="font-size:22px;font-weight:600;font-variant-numeric:tabular-nums" id="oTimer">25:00</div></button>
+  </div>
+</section>
+
+<section id="v-abitudini" class="hide">
+  <div class="row sp" style="align-items:flex-end">
+    <div><div class="muted" id="aSub"></div><h1>Abitudini</h1></div>
+    <button class="round" id="aAdd" aria-label="Nuova abitudine"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+  </div>
+  <div class="row small rule" style="gap:14px;padding-top:10px;margin-top:12px"><span>7 · Avviata</span><span>22 · Radicata</span><span>66 · Acquisita</span></div>
+  <div id="aList"></div>
+  <div class="row sec" style="gap:10px">
+    <button class="btn" style="flex:1" id="aVac">Pausa vacanza</button>
+  </div>
+</section>
+
+<section id="v-quest" class="hide">
+  <div class="muted" id="qSub"></div>
+  <h1>Quest</h1>
+  <div class="quest sec">
+    <div class="row sp small" style="color:#b9b8b1"><span id="qArea"></span><span>scade a mezzanotte</span></div>
+    <div class="q" id="qTxt"></div>
+    <div class="small" style="color:#b9b8b1;margin-top:6px" id="qRew">+200 aura</div>
+    <div class="row" style="gap:8px;margin-top:12px" id="qBtns">
+      <button class="btn fill" style="flex:1" id="qDone">Fatta</button>
+      <button class="btn" style="flex:1;font-size:13px" id="qSwap">Cambiala</button>
+    </div>
+  </div>
+  <div class="card sec" style="padding:14px 16px">
+    <div class="row sp"><b style="font-weight:600">Concentrazione</b><span class="small" id="tRew"></span></div>
+    <div class="row sp" style="margin-top:6px">
+      <div class="timer" id="tBig">25:00</div>
+      <button class="play" id="tPlay" aria-label="Avvia timer"></button>
+    </div>
+    <div class="seg" style="margin-top:12px" id="tSeg">
+      <button data-m="15">15 min</button><button data-m="25">25 min</button><button data-m="50">50 min</button>
+    </div>
+    <div class="small" style="margin-top:10px" id="tToday"></div>
+  </div>
+  <div class="sec">
+    <div class="lbl">Ultime quest</div>
+    <div id="qHist"></div>
+  </div>
+</section>
+
+<section id="v-profilo" class="hide">
+  <div class="muted" id="pSub"></div>
+  <h1 id="pTitle"></h1>
+  <div class="rule" style="border-bottom:1px solid var(--line);padding:10px 0;margin-top:14px">
+    <div class="row sp" style="font-size:13px"><b style="font-weight:600" id="pAura"></b><span class="muted" id="pNext"></span></div>
+    <div class="bar" style="margin-top:8px"><i id="pLv"></i></div>
+  </div>
+  <div class="row sec" style="gap:8px">
+    <svg id="pRadar" width="200" height="160" viewBox="-24 0 248 170" role="img" style="flex:none"></svg>
+    <div style="flex:1;display:flex;flex-direction:column;gap:6px;font-size:13px" id="pAreas"></div>
+  </div>
+  <div class="grid2 sec" id="pStats"></div>
+  <div class="sec">
+    <div class="lbl">Impostazioni</div>
+    <button class="link" id="sName"><span>Nome</span><span class="muted" id="sNameV"></span></button>
+    <button class="link" id="sExport"><span>Esporta backup</span><span class="muted" id="sLastBk">mai</span></button>
+    <button class="link" id="sImport"><span>Importa backup</span><span class="muted">da file</span></button>
+    <button class="link" id="sTest"><span>Rifai il test</span><span class="muted">2 minuti</span></button>
+    <button class="link" id="sReset"><span style="color:#b4321f">Azzera tutto</span><span></span></button>
+    <input type="file" id="sFile" accept="application/json,.json,.txt" class="hide">
+  </div>
+  <p class="small sec">Le regole: Morbida, il primo giorno saltato non costa. Hard, costa subito. Ogni 7 giornate complete ricevi un gettone che salva la serie (massimo 3).</p>
+</section>
+</div>
+
+<style>
+.tabs{position:fixed;left:0;right:0;bottom:0;background:rgba(251,250,247,.96);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border-top:1px solid var(--line);padding:4px 0 calc(env(safe-area-inset-bottom) + 6px);z-index:5}
+.tabs div{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));max-width:520px;margin:0 auto}
+.tabs button{min-height:44px;font-size:12px;color:var(--soft)}
+.tabs button[aria-current=page]{color:var(--ink);font-weight:600}
+.sheet{position:fixed;inset:0;z-index:20;background:rgba(20,20,25,.35);display:flex;align-items:flex-end;justify-content:center}
+.sheet .in{background:var(--bg);width:100%;max-width:520px;border-radius:20px 20px 0 0;padding:20px 20px calc(env(safe-area-inset-bottom) + 20px);max-height:92vh;overflow-y:auto}
+.field{display:grid;gap:6px;margin-top:14px}
+.field label{font-size:12px;color:var(--soft)}
+.field input,.field textarea{width:100%;border:1px solid var(--line);background:#fff;border-radius:12px;padding:11px 12px}
+.field textarea{min-height:110px;font-size:13px}
+.full{position:fixed;inset:0;z-index:30;background:var(--bg);overflow-y:auto}
+.full .in{max-width:520px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 28px) 20px calc(env(safe-area-inset-bottom) + 24px);min-height:100%;display:flex;flex-direction:column}
+.opt{display:block;width:100%;text-align:left;min-height:52px;border:1px solid var(--line);border-radius:14px;padding:0 16px;margin-top:8px;background:#fff}
+.opt.on{border-color:var(--ink);background:var(--ink);color:#fff}
+.toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 70px);transform:translate(-50%,16px);opacity:0;background:var(--ink);color:#fff;padding:9px 16px;border-radius:99px;font-size:14px;z-index:40;transition:.25s;white-space:nowrap;pointer-events:none}
+.toast.on{transform:translate(-50%,0);opacity:1}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+<nav class="tabs" id="tabs"><div>
+  <button data-v="oggi" aria-current="page">Oggi</button>
+  <button data-v="abitudini">Abitudini</button>
+  <button data-v="quest">Quest</button>
+  <button data-v="profilo">Profilo</button>
+</div></nav>
+<div class="sheet hide" id="sheet"><div class="in" id="sheetIn"></div></div>
+<div class="full hide" id="full"><div class="in" id="fullIn"></div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+{
+const KEY='aura-diario-v1';
+const AREAS={pers:'Personalità',corpo:'Corpo',mente:'Mente',anima:'Anima'};
+const AK=Object.keys(AREAS);
+const MOM={mattina:'mattina',pranzo:'pranzo',sera:'sera',qualsiasi:'quando vuoi'};
+const QS=[['pers','Mantengo la parola data, anche con me stesso'],['pers','Mi sento a mio agio a parlare con persone nuove'],['pers','Affronto subito le cose scomode invece di rimandarle'],['corpo','Mi alleno o mi muovo con costanza'],['corpo','Dormo almeno 7 ore e mi sveglio riposato'],['corpo','Mangio in un modo che mi fa stare bene'],['mente','Leggo o imparo qualcosa di nuovo'],['mente','Riesco a concentrarmi senza prendere il telefono'],['mente','Resto calmo sotto pressione'],['anima','Mi prendo momenti di silenzio o riflessione'],['anima','Passo tempo all\'aperto o con persone a cui tengo'],['anima','Sento che le mie giornate hanno uno scopo']];
+const OPTS=['Mai','Raramente','A volte','Spesso','Sempre'];
+const SUGG=[['Allenamento 30 minuti','corpo','sera'],['Leggere 10 pagine','mente','sera'],['5 minuti di respiro','anima','mattina'],['Scrivere a un amico','pers','pranzo'],['8.000 passi','corpo','qualsiasi'],['Niente telefono la prima ora','mente','mattina'],['A letto entro le 23:30','corpo','sera'],['3 cose per cui sono grato','anima','sera'],['Fare una cosa che rimando','pers','qualsiasi']];
+const QUESTS=[
+['pers','Torna a casa da una strada che non hai mai fatto.'],['pers','Fai un complimento sincero a uno sconosciuto.'],['pers','Chiama una persona che non senti da più di un mese.'],['pers','Di\' di no a una cosa che non vuoi fare.'],['pers','Chiedi un consiglio a qualcuno più esperto di te.'],['pers','Sistema una cosa che rimandi da settimane.'],['pers','Offri un caffè a un collega o a un amico.'],['pers','Ordina al bar parlando con calma e guardando negli occhi.'],['pers','Scrivi un messaggio di ringraziamento a qualcuno.'],['pers','Fai una domanda in più a chi ti racconta qualcosa.'],['pers','Vai in un posto nuovo da solo.'],['pers','Impara il nome di qualcuno che vedi spesso.'],['pers','Dai una mano a qualcuno senza che te lo chieda.'],['pers','Racconta a qualcuno un obiettivo che hai.'],['pers','Riordina il posto dove lavori.'],
+['corpo','Fai 50 piegamenti durante la giornata.'],['corpo','Cammina 30 minuti senza cuffie.'],['corpo','Cucina una ricetta che non hai mai provato.'],['corpo','Bevi solo acqua per tutto il giorno.'],['corpo','Fai le scale invece dell\'ascensore, sempre.'],['corpo','10 minuti di stretching prima di dormire.'],['corpo','Niente zuccheri aggiunti per oggi.'],['corpo','Doccia fredda per gli ultimi 30 secondi.'],['corpo','Vai a letto 30 minuti prima del solito.'],['corpo','Mangia frutta o verdura a ogni pasto.'],['corpo','Fai un giro in bici o una corsa leggera.'],['corpo','Sistema la postura ogni volta che ci pensi.'],['corpo','Plank: tre serie da un minuto.'],['corpo','Fai colazione seduto, con calma.'],['corpo','Sistema una cosa rotta in casa o sull\'auto.'],
+['mente','Un\'ora senza telefono, all\'aperto.'],['mente','Leggi un articolo lungo fino in fondo.'],['mente','Impara 10 parole in una lingua nuova.'],['mente','Guarda un documentario su un tema che non conosci.'],['mente','Scrivi un piano per la settimana.'],['mente','Svuota la casella delle notifiche e disattiva quelle inutili.'],['mente','Impara a fare una cosa nuova da un video.'],['mente','Scrivi tre idee per migliorare il tuo lavoro.'],['mente','Gioca a scacchi o a un gioco di logica.'],['mente','Ascolta un podcast su un argomento nuovo.'],['mente','Lavora 90 minuti senza distrazioni.'],['mente','Metti in ordine i file del telefono.'],['mente','Spiega a qualcuno una cosa che sai fare bene.'],['mente','Cancella un\'app che ti fa perdere tempo.'],['mente','Leggi 20 pagine di un libro.'],
+['anima','Guarda il tramonto senza fare foto.'],['anima','Scrivi una pagina su come stai davvero.'],['anima','Fai una passeggiata in un parco.'],['anima','Ascolta un album intero, senza fare altro.'],['anima','10 minuti di silenzio, seduto, senza nulla in mano.'],['anima','Scrivi una lettera al te di 5 anni fa.'],['anima','Fai qualcosa di creativo con le mani.'],['anima','Cena senza schermi.'],['anima','Regala qualcosa che non usi più.'],['anima','Scrivi tre cose belle successe questa settimana.'],['anima','Vai a vedere un posto della tua città che non conosci.'],['anima','Passa un\'ora con una persona a cui tieni, senza telefono.'],['anima','Fai una cosa solo perché ti piace.'],['anima','Ripensa a un problema e scrivi cosa ti ha insegnato.'],['anima','Esci a guardare il cielo prima di dormire.']];
+
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const pd=s=>{const[a,b,c]=s.split('-').map(Number);return new Date(a,b-1,c)};
+const addD=(s,n)=>{const d=pd(s);d.setDate(d.getDate()+n);return ymd(d)};
+const today=()=>ymd(new Date());
+const uid=()=>Math.random().toString(36).slice(2,10);
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const fmt=n=>Math.round(n).toLocaleString('it-IT');
+const lvFloor=L=>500*L*(L-1);
+const levelOf=xp=>{let L=1;while(lvFloor(L+1)<=xp)L++;return L};
+const hash=s=>{let h=2166136261;for(const c of s){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}return h>>>0};
+
+let S;
+function blank(){return{v:1,name:'',xp:0,areas:{pers:50,corpo:50,mente:50,anima:50},habits:[],streak:0,best:0,perfect:0,tokens:0,lastDay:today(),hist:{},vac:null,vacDays:[],quest:{},questLog:[],focus:{min:25,end:null,started:null,log:{}},onboarded:false,notes:[],lastBackup:null,created:today()}}
+function load(){try{const r=localStorage.getItem(KEY);return r?Object.assign(blank(),JSON.parse(r)):blank()}catch(e){return blank()}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+
+const isVac=d=>S.vacDays.includes(d)||(S.vac&&d>=S.vac);
+function activeOn(d){return S.habits.filter(h=>!h.paused&&h.created<=d)}
+
+// ---------- Chiusura dei giorni passati ----------
+function rollover(){
+  const t=today();let n=0;const msgs=[];
+  while(S.lastDay<t&&n<500){
+    const D=S.lastDay;n++;
+    if(isVac(D)){S.lastDay=addD(D,1);continue}
+    const act=activeOn(D);let all=act.length>0,grace=true;
+    for(const h of act){
+      if(h.done.includes(D)){h.miss=0;continue}
+      all=false;h.miss=(h.miss||0)+1;
+      if(h.mode==='hard'){S.xp-=Math.min(100*h.miss,250);S.areas[h.area]=clamp(S.areas[h.area]-1,0,100);grace=false}
+      else if(h.miss>=2){S.xp-=Math.min(50*(h.miss-1),200);S.areas[h.area]=clamp(S.areas[h.area]-1,0,100);grace=false}
+    }
+    if(act.length){
+      if(all){S.streak++;S.best=Math.max(S.best,S.streak);S.xp+=100;S.perfect++;if(S.perfect%7===0&&S.tokens<3){S.tokens++;msgs.push('Hai guadagnato un gettone di riparazione.')}}
+      else if(grace){/* primo giorno saltato in Morbida: la serie resta ferma */}
+      else if(S.tokens>0&&S.streak>0){S.tokens--;msgs.push('Gettone usato: la serie di '+S.streak+' giorni è salva.')}
+      else{if(S.streak>0)msgs.push('La serie di '+S.streak+' giorni si è interrotta. Si riparte da oggi.');S.streak=0}
+    }
+    S.xp=Math.max(0,S.xp);
+    S.hist[D]={xp:S.xp,d:act.filter(h=>h.done.includes(D)).length,t:act.length};
+    S.lastDay=addD(D,1);
+  }
+  const keys=Object.keys(S.hist).sort();if(keys.length>400)for(const k of keys.slice(0,keys.length-400))delete S.hist[k];
+  if(n){if(msgs.length)S.notes=msgs.slice(-2);save()}
+}
+
+// ---------- UI comuni ----------
+let toastT=0;
+function toast(m){const e=$('toast');e.textContent=m;e.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>e.classList.remove('on'),1900)}
+function sheet(html){$('sheetIn').innerHTML=html;$('sheet').classList.remove('hide')}
+function closeSheet(){$('sheet').classList.add('hide')}
+$('sheet').addEventListener('click',e=>{if(e.target.id==='sheet')closeSheet()});
+function confirmBox(title,text,ok){return new Promise(res=>{sheet('<h2>'+esc(title)+'</h2><p class="muted">'+esc(text)+'</p><div class="row" style="gap:10px;margin-top:16px"><button class="btn ghost" style="flex:1" id="cNo">Annulla</button><button class="btn fill" style="flex:1" id="cOk">'+esc(ok)+'</button></div>');$('cNo').onclick=()=>{closeSheet();res(false)};$('cOk').onclick=()=>{closeSheet();res(true)}})}
+const CHECK='<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>';
+
+// ---------- Oggi ----------
+function stageOf(n){return n>=66?'Acquisita':n>=22?'Radicata':n>=7?'Avviata':'Al via'}
+function heatShade(f){return f<=0?'#e6e4dd':f<.34?'#c9d4f8':f<.67?'#93a9f0':f<1?'#5b7de6':'#2f5bea'}
+function renderOggi(){
+  const t=today(),act=activeOn(t),done=act.filter(h=>h.done.includes(t)).length;
+  const h=new Date().getHours();
+  $('oDate').textContent=new Date().toLocaleDateString('it-IT',{weekday:'long',day:'numeric',month:'long'})+' · livello '+levelOf(S.xp);
+  const nm=S.name?', '+S.name:'';const w=['zero','una','due','tre','quattro','cinque','sei','sette','otto','nove','dieci'],W=w.map(x=>x[0].toUpperCase()+x.slice(1));
+  $('oTitle').textContent=isVac(t)?'In pausa'+nm+'.':!act.length?(h<13?'Buongiorno':h<18?'Buon pomeriggio':'Buonasera')+nm+'.':done===act.length?'Giornata piena'+nm+'.':(W[done]||done)+' su '+(w[act.length]||act.length)+nm+'.';
+  $('oAura').textContent=fmt(S.xp);$('oStreak').textContent=S.streak;
+  const L=levelOf(S.xp),a=lvFloor(L),b=lvFloor(L+1);
+  $('oLv').style.width=((S.xp-a)/(b-a)*100)+'%';$('oLvTxt').textContent=fmt(b-S.xp)+' al livello '+(L+1);
+  const note=S.notes&&S.notes.length?S.notes.join(' '):'';$('oNote').textContent=note;$('oNote').classList.toggle('hide',!note);
+  let cells='';for(let i=55;i>=0;i--){const d=addD(t,-i);let f=0;if(d===t){f=act.length?done/act.length:0}else if(S.hist[d]&&S.hist[d].t){f=S.hist[d].d/S.hist[d].t}cells+='<i style="background:'+heatShade(f)+'" title="'+d+'"></i>'}
+  $('oHeat').innerHTML=cells;
+  $('oMissLbl').textContent=act.length?'Missioni · '+done+' di '+act.length:'Missioni';
+  const order={mattina:0,pranzo:1,qualsiasi:2,sera:3};
+  $('oTasks').innerHTML=isVac(t)?'<div class="empty">Sei in pausa vacanza: niente missioni e niente penalità. Riprendi da Abitudini.</div>':act.length?act.slice().sort((x,y)=>order[x.moment]-order[y.moment]).map(h=>{const on=h.done.includes(t);return '<div class="task'+(on?' done':'')+'"><button class="chk" data-h="'+h.id+'" aria-pressed="'+on+'" aria-label="'+esc(h.name)+'"><span>'+CHECK+'</span></button><div class="tn">'+esc(h.name)+'</div><span class="tag">'+AREAS[h.area]+(h.mode==='hard'?' · Hard':'')+'</span></div>'}).join(''):'<div class="empty">Nessuna missione. Aggiungi la prima da Abitudini.</div>';
+  const q=questToday();$('oQuestTxt').textContent=q.done?'Fatta. Domani ne arriva un\'altra.':QUESTS[q.i][1];$('oQuestLbl').textContent='Side quest · '+(q.done?'completata':'+200');
+}
+$('oTasks').addEventListener('click',e=>{const b=e.target.closest('[data-h]');if(!b)return;const h=S.habits.find(x=>x.id===b.dataset.h);if(!h)return;const t=today(),pts=h.mode==='hard'?150:100,L0=levelOf(S.xp);
+  if(h.done.includes(t)){h.done=h.done.filter(d=>d!==t);S.xp=Math.max(0,S.xp-pts);S.areas[h.area]=clamp(S.areas[h.area]-1,0,100)}
+  else{h.done.push(t);S.xp+=pts;S.areas[h.area]=clamp(S.areas[h.area]+1,0,100);const n=h.done.length;toast(levelOf(S.xp)>L0?'Livello '+levelOf(S.xp)+'.':n===7||n===22||n===66?h.name+': '+stageOf(n)+'.':'+'+pts+' aura')}
+  if(S.notes.length)S.notes=[];
+  if(h.done.length>400)h.done=h.done.slice(-400);
+  save();renderOggi()});
+
+// ---------- Abitudini ----------
+function strip(h){const t=today();let s='';for(let i=13;i>=0;i--){const d=addD(t,-i);let c='var(--line)';if(h.done.includes(d))c='var(--blue)';else if(d<t&&d>=h.created&&!isVac(d)&&!h.paused)c='var(--miss)';s+='<i style="background:'+c+'"></i>'}return s}
+function renderAbitudini(){
+  $('aSub').textContent=S.habits.filter(h=>!h.paused).length+' attive · '+S.tokens+' gettoni'+(S.vac?' · in pausa':'');
+  $('aList').innerHTML=S.habits.length?S.habits.map(h=>{const n=h.done.length,pct=Math.min(100,n/66*100);return '<button class="hab" style="display:block;width:100%;text-align:left" data-edit="'+h.id+'"><div class="row sp" style="align-items:baseline"><b style="font-weight:600">'+esc(h.name)+'</b><span class="small">'+n+(n===1?' giorno':' giorni')+'</span></div><div class="small" style="margin-top:2px">'+AREAS[h.area]+' · '+(h.mode==='hard'?'Hard':'Morbida')+' · '+MOM[h.moment]+(h.paused?' · in pausa':'')+'</div><div class="bar" style="margin-top:10px"><i style="width:'+pct+'%"></i><span class="tick" style="left:10.6%"></span><span class="tick" style="left:33.3%"></span></div><div class="row sp" style="margin-top:8px"><div class="strip">'+strip(h)+'</div><span style="font-size:12px;font-weight:600">'+stageOf(n)+'</span></div></button>'}).join(''):'<div class="empty">Ancora nessuna abitudine. Tocca + per aggiungerne una.</div>';
+  $('aVac').textContent=S.vac?'Riprendi dalla pausa':'Pausa vacanza';
+}
+function habitForm(h){
+  const isNew=!h;h=h||{name:'',area:'corpo',mode:'morbida',moment:'qualsiasi'};
+  const chips=(name,opts,cur)=>'<div class="seg" style="grid-template-columns:repeat('+Object.keys(opts).length+',minmax(0,1fr))" data-grp="'+name+'">'+Object.entries(opts).map(([k,v])=>'<button type="button" data-k="'+k+'" class="'+(k===cur?'on':'')+'">'+v+'</button>').join('')+'</div>';
+  sheet('<h2>'+(isNew?'Nuova abitudine':'Modifica')+'</h2>'+(isNew?'<div class="small" style="margin-top:8px">Idee veloci:</div><div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px">'+SUGG.filter(s=>!S.habits.some(x=>x.name===s[0])).slice(0,6).map(s=>'<button type="button" class="btn ghost" style="min-height:34px;padding:0 12px;font-size:13px" data-sug="'+esc(s[0])+'|'+s[1]+'|'+s[2]+'">'+esc(s[0])+'</button>').join('')+'</div>':'')+
+  '<div class="field"><label for="fName">Nome</label><input id="fName" maxlength="50" value="'+esc(h.name)+'"></div><div class="field"><label>Area</label>'+chips('area',{pers:'Personalità',corpo:'Corpo',mente:'Mente',anima:'Anima'},h.area)+'</div><div class="field"><label>Modalità</label>'+chips('mode',{morbida:'Morbida',hard:'Hard'},h.mode)+'<div class="small">Morbida: il primo giorno saltato non costa. Hard: +150 a spunta, ma ogni giorno saltato costa.</div></div><div class="field"><label>Momento</label>'+chips('moment',{mattina:'Mattina',pranzo:'Pranzo',sera:'Sera',qualsiasi:'Libero'},h.moment)+'</div>'+
+  '<div class="row" style="gap:10px;margin-top:20px">'+(isNew?'':'<button class="btn ghost" id="fDel" style="color:#b4321f">Elimina</button><button class="btn ghost" id="fPause">'+(h.paused?'Riprendi':'Pausa')+'</button>')+'<button class="btn fill" style="flex:1" id="fSave">Salva</button></div>');
+  const sel={area:h.area,mode:h.mode,moment:h.moment};
+  $('sheetIn').querySelectorAll('[data-grp]').forEach(g=>g.addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(!b)return;sel[g.dataset.grp]=b.dataset.k;g.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b))}));
+  $('sheetIn').querySelectorAll('[data-sug]').forEach(b=>b.onclick=()=>{const[n,a,m]=b.dataset.sug.split('|');$('fName').value=n;sel.area=a;sel.moment=m;$('sheetIn').querySelectorAll('[data-grp]').forEach(g=>g.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x.dataset.k===sel[g.dataset.grp])))});
+  $('fSave').onclick=()=>{const n=$('fName').value.trim();if(!n){$('fName').focus();return}if(isNew)S.habits.push({id:uid(),name:n,area:sel.area,mode:sel.mode,moment:sel.moment,created:today(),done:[],miss:0,paused:false});else Object.assign(h,{name:n,area:sel.area,mode:sel.mode,moment:sel.moment});save();closeSheet();renderAll();toast(isNew?'Abitudine aggiunta':'Salvata')};
+  if(!isNew){$('fPause').onclick=()=>{h.paused=!h.paused;h.miss=0;save();closeSheet();renderAll()};$('fDel').onclick=async()=>{closeSheet();if(await confirmBox('Eliminare “'+h.name+'”?','L\'aura già guadagnata resta.','Elimina')){S.habits=S.habits.filter(x=>x!==h);save();renderAll()}}}
+}
+$('aAdd').onclick=()=>habitForm(null);
+$('aList').addEventListener('click',e=>{const b=e.target.closest('[data-edit]');if(b)habitForm(S.habits.find(h=>h.id===b.dataset.edit))});
+$('aVac').onclick=async()=>{if(S.vac){let d=S.vac;const t=today();while(d<t){if(!S.vacDays.includes(d))S.vacDays.push(d);d=addD(d,1)}S.vac=null;S.habits.forEach(h=>h.miss=0);save();renderAll();toast('Bentornato')}else if(await confirmBox('Pausa vacanza','Da oggi niente missioni e niente penalità, finché non riprendi. La serie resta ferma.','Metti in pausa')){S.vac=today();save();renderAll()}};
+
+// ---------- Quest ----------
+function questToday(){const t=today();if(S.quest.d!==t){const recent=S.questLog.slice(-30).map(x=>x.i);let i=hash(t+(S.name||''))%QUESTS.length,k=0;while(recent.includes(i)&&k<QUESTS.length){i=(i+7)%QUESTS.length;k++}S.quest={d:t,i,swapped:false,done:false};save()}return S.quest}
+function renderQuest(){
+  const q=questToday(),[a,txt]=QUESTS[q.i];
+  $('qSub').textContent=S.questLog.length+' completate · '+fmt(S.questLog.length*200)+' aura guadagnate';
+  $('qArea').textContent='Side quest di oggi · '+AREAS[a];$('qTxt').textContent=q.done?'Fatta: '+txt:txt;
+  $('qBtns').classList.toggle('hide',q.done);$('qSwap').disabled=q.swapped;$('qSwap').style.opacity=q.swapped?.4:1;
+  $('qRew').textContent=q.done?'Domani ne arriva un\'altra.':'+200 aura · '+AREAS[a]+' +2 · puoi cambiarla una volta';
+  const log=S.questLog.slice(-5).reverse();
+  $('qHist').innerHTML=log.length?log.map(x=>'<div class="row sp" style="padding:9px 0;border-bottom:1px solid var(--line2)"><span>'+esc(QUESTS[x.i][1])+'</span><span class="small" style="white-space:nowrap">'+pd(x.d).toLocaleDateString('it-IT',{day:'numeric',month:'short'})+' · +200</span></div>').join(''):'<div class="empty">Ancora nessuna quest completata.</div>';
+  renderTimer();
+}
+$('qDone').onclick=()=>{const q=questToday();if(q.done)return;q.done=true;S.questLog.push({d:today(),i:q.i});if(S.questLog.length>500)S.questLog=S.questLog.slice(-500);S.xp+=200;const a=QUESTS[q.i][0];S.areas[a]=clamp(S.areas[a]+2,0,100);save();renderAll();toast('+200 aura')};
+$('qSwap').onclick=()=>{const q=questToday();if(q.swapped||q.done)return;const recent=S.questLog.slice(-30).map(x=>x.i);let i=(q.i+13)%QUESTS.length;while(recent.includes(i))i=(i+1)%QUESTS.length;q.i=i;q.swapped=true;save();renderAll()};
+
+// ---------- Timer ----------
+const REW={15:30,25:50,50:100};let tick=0;
+function mmss(ms){const s=Math.max(0,Math.ceil(ms/1000));return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')}
+function renderTimer(){
+  const F=S.focus,running=!!F.end,left=running?F.end-Date.now():F.min*60000;
+  if(running&&left<=0){finishFocus();return}
+  const txt=mmss(left);$('tBig').textContent=txt;$('oTimer').textContent=running?txt:mmss(F.min*60000);
+  $('tPlay').innerHTML=running?'<svg width="20" height="20" viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>':'<svg width="20" height="20" viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M7 4l14 8-14 8z"/></svg>';
+  $('tPlay').setAttribute('aria-label',running?'Ferma timer':'Avvia timer');
+  $('tSeg').querySelectorAll('button').forEach(b=>{b.classList.toggle('on',+b.dataset.m===F.min);b.disabled=running});
+  $('tRew').textContent='+'+REW[F.min]+' aura a sessione';
+  const lg=F.log[today()]||{n:0,m:0};$('tToday').textContent=lg.n?'Oggi: '+lg.n+(lg.n===1?' sessione, ':' sessioni, ')+lg.m+' minuti':'Oggi nessuna sessione. Metti il telefono a faccia in giù.';
+  clearInterval(tick);if(running)tick=setInterval(renderTimer,1000);
+}
+function finishFocus(){const F=S.focus,m=F.min,t=ymd(new Date(F.end));F.end=null;const lg=F.log[t]||{n:0,m:0};lg.n++;lg.m+=m;F.log[t]=lg;S.xp+=REW[m];S.areas.mente=clamp(S.areas.mente+1,0,100);save();clearInterval(tick);renderAll();toast('Sessione completata: +'+REW[m]+' aura')}
+$('tPlay').onclick=async()=>{const F=S.focus;if(F.end){if(await confirmBox('Fermare il timer?','Se ti fermi ora la sessione non conta.','Ferma')){F.end=null;save();renderTimer()}}else{F.end=Date.now()+F.min*60000;save();renderTimer()}};
+$('tSeg').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(!b||S.focus.end)return;S.focus.min=+b.dataset.m;save();renderTimer();renderOggi()});
+
+// ---------- Profilo ----------
+function renderProfilo(){
+  const L=levelOf(S.xp),a=lvFloor(L),b=lvFloor(L+1),days=Math.max(1,Math.round((pd(today())-pd(S.created))/864e5)+1);
+  $('pSub').textContent='Dal '+pd(S.created).toLocaleDateString('it-IT',{day:'numeric',month:'long'})+' · '+days+(days===1?' giorno':' giorni');
+  $('pTitle').textContent=(S.name?S.name+', l':'L')+'ivello '+L;
+  $('pAura').textContent=fmt(S.xp)+' aura';$('pNext').textContent=fmt(b-S.xp)+' al livello '+(L+1);$('pLv').style.width=((S.xp-a)/(b-a)*100)+'%';
+  const R=65,cx=100,cy=85,pts=[[0,-1,'pers'],[1,0,'corpo'],[0,1,'mente'],[-1,0,'anima']];
+  let s='';[.25,.5,.75,1].forEach(f=>{s+='<polygon points="'+pts.map(p=>(cx+p[0]*R*f)+','+(cy+p[1]*R*f)).join(' ')+'" fill="none" stroke="#e6e4dd"/>'});
+  s+='<line x1="100" y1="20" x2="100" y2="150" stroke="#e6e4dd"/><line x1="35" y1="85" x2="165" y2="85" stroke="#e6e4dd"/>';
+  const poly=pts.map(p=>[cx+p[0]*R*S.areas[p[2]]/100,cy+p[1]*R*S.areas[p[2]]/100]);
+  s+='<polygon points="'+poly.map(p=>p.join(',')).join(' ')+'" fill="#2f5bea" fill-opacity=".15" stroke="#2f5bea" stroke-width="2" stroke-linejoin="round"/>'+poly.map(p=>'<circle cx="'+p[0]+'" cy="'+p[1]+'" r="3.5" fill="#2f5bea"/>').join('');
+  s+='<text x="100" y="12" text-anchor="middle" font-size="11" fill="#6b6b73">Personalità</text><text x="170" y="89" font-size="11" fill="#6b6b73">Corpo</text><text x="100" y="166" text-anchor="middle" font-size="11" fill="#6b6b73">Mente</text><text x="30" y="89" text-anchor="end" font-size="11" fill="#6b6b73">Anima</text>';
+  $('pRadar').innerHTML=s;$('pRadar').setAttribute('aria-label','Aree: '+AK.map(k=>AREAS[k]+' '+S.areas[k]).join(', '));
+  $('pAreas').innerHTML=AK.slice().sort((x,y)=>S.areas[y]-S.areas[x]).map(k=>'<div class="row sp"><span>'+AREAS[k]+'</span><b style="font-weight:600">'+S.areas[k]+'</b></div>').join('');
+  const rad=S.habits.filter(h=>h.done.length>=22).length,acq=S.habits.filter(h=>h.done.length>=66).length,fm=Object.values(S.focus.log).reduce((s,x)=>s+x.m,0);
+  const st=[[S.best,'record di giorni di fila'],[rad+(acq?' · '+acq:''),acq?'radicate · acquisite':'abitudini radicate'],[S.questLog.length,'side quest completate'],[fm>=60?(fm/60).toLocaleString('it-IT',{maximumFractionDigits:1})+' h':fm+' min','di concentrazione']];
+  $('pStats').innerHTML=st.map(x=>'<div class="card"><div style="font-size:22px;font-weight:600">'+x[0]+'</div><div class="small">'+x[1]+'</div></div>').join('');
+  $('sNameV').textContent=S.name||'—';
+  $('sLastBk').textContent=S.lastBackup?'ultimo: '+pd(S.lastBackup).toLocaleDateString('it-IT',{day:'numeric',month:'short'}):'mai';
+}
+$('sName').onclick=()=>{sheet('<h2>Il tuo nome</h2><div class="field"><input id="nIn" maxlength="24" value="'+esc(S.name)+'"></div><button class="btn fill w" style="margin-top:16px" id="nOk">Salva</button>');$('nOk').onclick=()=>{S.name=$('nIn').value.trim();save();closeSheet();renderAll()}};
+$('sExport').onclick=async()=>{const data=JSON.stringify(S),name='aura-backup-'+today()+'.json';S.lastBackup=today();save();
+  try{const f=new File([data],name,{type:'application/json'});if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:'Backup Aura'});renderProfilo();toast('Salvalo su iCloud Drive');return}}catch(e){if(e&&e.name==='AbortError')return}
+  if(window.top===window)try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'application/json'}));a.download=name;document.body.appendChild(a);a.click();a.remove();renderProfilo();toast('Backup scaricato');return}catch(e){}
+  sheet('<h2>Copia il backup</h2><p class="muted">Incollalo in una nota o in un file su iCloud.</p><div class="field"><textarea readonly>'+esc(data)+'</textarea></div><button class="btn fill w" style="margin-top:12px" id="cpy">Copia</button>');$('cpy').onclick=async()=>{try{await navigator.clipboard.writeText(data);toast('Copiato')}catch(e){toast('Seleziona e copia a mano')}}};
+$('sImport').onclick=()=>$('sFile').click();
+$('sFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const o=JSON.parse(await f.text());if(!o||!Array.isArray(o.habits))throw 0;if(!(await confirmBox('Ripristinare il backup?','Sostituisce tutti i dati attuali.','Ripristina')))return;S=Object.assign(blank(),o);rollover();save();renderAll();toast('Backup ripristinato')}catch(err){toast('File non valido')}};
+$('sTest').onclick=()=>startTest(true);
+$('sReset').onclick=async()=>{if(await confirmBox('Azzerare tutto?','Perdi aura, abitudini, quest e storico. Esporta prima un backup se vuoi tenerli.','Azzera')){S=blank();save();renderAll();startTest(false)}};
+
+// ---------- Test iniziale ----------
+let T=null;
+function startTest(again){T={i:again?1:0,ans:Array(QS.length).fill(null),again,name:S.name||'',pick:new Set()};$('full').classList.remove('hide');drawTest()}
+function drawTest(){const e=$('fullIn');
+  if(T.i===0){e.innerHTML='<div class="muted">Benvenuto</div><h1 style="margin-top:4px">Da dove parti?</h1><p class="muted" style="font-size:15px;margin-top:12px">Dodici domande veloci, circa due minuti. Danno il punto di partenza alle quattro aree: Personalità, Corpo, Mente e Anima. Nessuna risposta è sbagliata.</p><div class="field"><label for="tName">Come ti chiami?</label><input id="tName" maxlength="24" value="'+esc(T.name)+'"></div><div style="flex:1"></div><button class="btn fill w" style="margin-top:24px" id="tGo">Inizia</button><button class="btn w" style="margin-top:10px;border:0;color:var(--soft)" id="tSkip">Salta il test</button>';
+    $('tGo').onclick=()=>{T.name=$('tName').value.trim();T.i=1;drawTest()};$('tSkip').onclick=()=>{T.name=$('tName').value.trim();finishTest(true)};return}
+  if(T.i<=QS.length){const k=T.i-1,q=QS[k];e.innerHTML='<div class="row sp"><button class="btn ghost" style="min-height:36px;padding:0 14px" id="tBack">Indietro</button><span class="small">'+T.i+' di '+QS.length+' · '+AREAS[q[0]]+'</span></div><div class="bar" style="margin-top:14px"><i style="width:'+(k/QS.length*100)+'%"></i></div><h2 style="margin-top:28px;font-size:32px">'+esc(q[1])+'</h2><div style="margin-top:18px">'+OPTS.map((o,j)=>'<button class="opt'+(T.ans[k]===j?' on':'')+'" data-a="'+j+'">'+o+'</button>').join('')+'</div>';
+    $('tBack').onclick=()=>{if(T.i===1&&T.again){$('full').classList.add('hide');return}T.i--;drawTest()};
+    e.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{T.ans[k]=+b.dataset.a;e.querySelectorAll('[data-a]').forEach(x=>x.classList.toggle('on',x===b));setTimeout(()=>{T.i++;drawTest()},180)});return}
+  const r=scoreTest();T.res=r;
+  if(T.again){S.areas=r;save();$('full').classList.add('hide');renderAll();toast('Aree aggiornate');return}
+  const low=AK.slice().sort((a,b)=>r[a]-r[b]).slice(0,3);if(!T.pick.size)low.forEach(a=>{const s=SUGG.find(x=>x[1]===a);if(s)T.pick.add(s[0])});
+  e.innerHTML='<div class="muted">Il tuo punto di partenza</div><h1 style="margin-top:4px">'+(T.name?esc(T.name)+', s':'S')+'i parte da qui.</h1><div style="margin-top:16px">'+AK.map(a=>'<div style="margin:10px 0"><div class="row sp" style="font-weight:600"><span>'+AREAS[a]+'</span><span>'+r[a]+'</span></div><div class="bar" style="margin-top:6px"><i style="width:'+r[a]+'%"></i></div></div>').join('')+'</div><div class="lbl" style="margin-top:18px">Scegli 2–4 abitudini per iniziare</div><div id="tPick">'+SUGG.map(s=>'<button class="opt'+(T.pick.has(s[0])?' on':'')+'" data-p="'+esc(s[0])+'">'+esc(s[0])+' <span style="opacity:.7;font-size:13px">· '+AREAS[s[1]]+'</span></button>').join('')+'</div><button class="btn fill w" style="margin-top:20px" id="tEnd">Inizia</button>';
+  e.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{const n=b.dataset.p;T.pick.has(n)?T.pick.delete(n):T.pick.add(n);b.classList.toggle('on')});
+  $('tEnd').onclick=()=>finishTest(false);$('full').scrollTop=0}
+function scoreTest(){const r={};AK.forEach(a=>{const v=QS.map((q,i)=>q[0]===a?T.ans[i]:null).filter(x=>x!==null);r[a]=v.length?Math.max(5,Math.round(v.reduce((s,x)=>s+x,0)/v.length/4*100)):50});return r}
+function finishTest(skipped){const t=today();S.name=T.name;S.onboarded=true;S.lastDay=t;if(!skipped)S.areas=T.res;
+  for(const n of T.pick){const s=SUGG.find(x=>x[0]===n);if(s&&!S.habits.some(h=>h.name===n))S.habits.push({id:uid(),name:s[0],area:s[1],mode:'morbida',moment:s[2],created:t,done:[],miss:0,paused:false})}
+  save();$('full').classList.add('hide');renderAll();go(skipped?'abitudini':'oggi')}
+
+// ---------- Navigazione ----------
+let view='oggi';
+function renderAll(){renderOggi();renderAbitudini();renderQuest();if(view==='profilo')renderProfilo()}
+function go(v){view=v;['oggi','abitudini','quest','profilo'].forEach(k=>$('v-'+k).classList.toggle('hide',k!==v));$('tabs').querySelectorAll('button').forEach(b=>b.setAttribute('aria-current',b.dataset.v===v?'page':'false'));if(v==='profilo')renderProfilo();if(v==='quest')renderQuest();window.scrollTo(0,0)}
+$('tabs').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(b)go(b.dataset.v)});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b)go(b.dataset.go)});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){rollover();renderAll()}});
+setInterval(()=>{if(S.lastDay<today()){rollover();renderAll()}},60000);
+
+S=load();rollover();renderAll();
+if(!S.onboarded)startTest(false);
+if('serviceWorker' in navigator&&location.protocol==='https:'&&!location.hostname.endsWith('claude.ai')){navigator.serviceWorker.register('sw.js').catch(()=>{})}
+}
+</script>
+</body>
+</html>
