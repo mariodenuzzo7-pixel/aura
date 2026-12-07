@@ -371,13 +371,15 @@ function weekStats(a,b){
   let fs=0,fm=0;for(const[k,v]of Object.entries(S.focus.log))if(inRange(k,a,b)){fs+=v.n;fm+=v.m}
   return{full,done,tot,quests,fs,fm}
 }
-function pickChallenge(wk){
-  const opts=[],b=addD(wk,6);
-  for(const h of S.habits){if(h.paused)continue;let c=0;for(let d=wk;d<=b;d=addD(d,1))if(!h.days||h.days.includes(dow(d)))c++;if(c>=3)opts.push({type:'habit',hid:h.id,target:Math.min(c,5),text:'Completa «'+h.name+'» '+Math.min(c,5)+' volte'})}
-  if(S.habits.length)opts.push({type:'full',target:4,text:'Fai 4 giornate piene'});
-  opts.push({type:'quest',target:3,text:'Completa 3 side quest'});
-  opts.push({type:'focus',target:4,text:'Fai 4 sessioni di concentrazione'});
-  const o=opts[hash(wk+'ch')%opts.length];return Object.assign(o,{reward:500,done:false});
+function pickChallenge(wk,exclude){
+  const opts=[],b=addD(wk,6),t=today(),start=t>wk?t:wk,rem=Math.round((pd(b)-pd(start))/864e5)+1,past=d=>d>=wk&&d<start;
+  for(const h of S.habits){if(h.paused)continue;let c=0;for(let d=start;d<=b;d=addD(d,1))if(!h.days||h.days.includes(dow(d)))c++;const n=Math.min(5,c+h.done.filter(past).length);if(c>=1&&n>=3)opts.push({type:'habit',hid:h.id,target:n,text:'Completa «'+h.name+'» '+n+' volte'})}
+  const st=start>wk?weekStats(wk,addD(start,-1)):{full:0,quests:0,fs:0};
+  if(S.habits.some(h=>!h.paused)){const n=Math.min(4,rem+st.full);if(n>=2)opts.push({type:'full',target:n,text:'Fai '+n+' giornate piene'})}
+  const nq=Math.min(3,rem+st.quests);if(nq>=2)opts.push({type:'quest',target:nq,text:'Completa '+nq+' side quest'});
+  const nf=Math.min(4,rem*2+st.fs);opts.push({type:'focus',target:nf,text:'Fai '+nf+' sessioni di concentrazione'});
+  const pool=opts.filter(o=>o.text!==exclude),list=pool.length?pool:opts;
+  const o=list[hash(wk+'ch'+(exclude||''))%list.length];return Object.assign(o,{reward:500,done:false});
 }
 function chProgress(){
   const w=S.week;if(!w||!w.ch)return 0;const ch=w.ch,a=w.wk,b=addD(a,6);
@@ -417,8 +419,10 @@ const TROPHIES=[
 ['sfida','Sfida vinta','Completa una sfida della settimana',()=>S.chWins>=1],
 ['premio','Te lo sei meritato','Riscatta il primo premio',()=>S.redeemed.length>=1]];
 const TICON='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M9 20h6"/></svg>';
+function chValid(ch){return ch.type!=='habit'||S.habits.some(h=>h.id===ch.hid&&!h.paused)}
 function checkAll(){
   const w=S.week,news=[];
+  if(w&&w.ch&&!w.ch.done&&!chValid(w.ch)){const sw=w.ch.swapped;w.ch=pickChallenge(w.wk,w.ch.text);w.ch.swapped=sw;news.push('Sfida aggiornata: '+w.ch.text)}
   if(w&&w.ch&&!w.ch.done&&chProgress()>=w.ch.target){w.ch.done=true;S.chWins=(S.chWins||0)+1;gain(w.ch.reward);news.push('Sfida della settimana vinta: +'+w.ch.reward+' aura')}
   for(const[id,name,,test]of TROPHIES)if(!S.trophies[id]&&test()){S.trophies[id]=today();news.push('Trofeo: '+name)}
   return news;
@@ -595,7 +599,7 @@ $('tSeg').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(!
 // ---------- Premi ----------
 function renderPremi(){
   const c=Math.floor(S.coins||0);$('rTitle').textContent=fmt(c)+(c===1?' credito':' crediti');
-  const ch=S.week&&S.week.ch;if(ch){const p=chProgress();$('rCh').innerHTML='<div class="ch"><div style="font-weight:600">'+esc(ch.text)+'</div><div class="row" style="gap:10px;margin-top:8px"><div class="bar" style="flex:1"><i style="width:'+Math.min(100,p/ch.target*100)+'%"></i></div><span class="small">'+Math.min(p,ch.target)+' di '+ch.target+'</span></div><div class="small" style="margin-top:6px">'+(ch.done?'Vinta: +'+ch.reward+' aura incassate.':'Premio: +'+ch.reward+' aura. Nuova sfida ogni lunedì.')+'</div></div>'}
+  const ch=S.week&&S.week.ch;if(ch){const p=chProgress();$('rCh').innerHTML='<div class="ch"><div style="font-weight:600">'+esc(ch.text)+'</div><div class="row" style="gap:10px;margin-top:8px"><div class="bar" style="flex:1"><i style="width:'+Math.min(100,p/ch.target*100)+'%"></i></div><span class="small">'+Math.min(p,ch.target)+' di '+ch.target+'</span></div><div class="small" style="margin-top:6px">'+(ch.done?'Vinta: +'+ch.reward+' aura incassate.':'Premio: +'+ch.reward+' aura. Nuova sfida ogni lunedì.')+'</div>'+(ch.done?'':'<button class="btn ghost sm" style="margin-top:10px" id="chSwap"'+(ch.swapped?' disabled':'')+'>'+(ch.swapped?'Già cambiata questa settimana':'Cambia sfida (1 a settimana)')+'</button>')+'</div>';const sb=$('chSwap');if(sb)sb.onclick=()=>{const w=S.week;if(!w||w.ch.swapped||w.ch.done)return;const old=w.ch.text;w.ch=pickChallenge(w.wk,old);w.ch.swapped=true;commit('Nuova sfida: '+w.ch.text)}}
   $('rList').innerHTML=S.rewards.length?S.rewards.slice().sort((a,b)=>a.cost-b.cost).map(r=>'<div class="row" style="padding:8px 0;border-bottom:1px solid var(--line2)"><button style="flex:1;text-align:left;min-height:44px" data-redit="'+r.id+'"><div>'+esc(r.name)+'</div><div class="small">'+fmt(r.cost)+' crediti</div></button><button class="btn sm '+(c>=r.cost?'fill':'ghost')+'" data-buy="'+r.id+'"'+(c>=r.cost?'':' disabled')+'>Riscatta</button></div>').join(''):'<div class="empty">Aggiungi i premi che vuoi concederti.</div>';
   const got=Object.keys(S.trophies).length;$('rTrLbl').textContent='Trofei · '+got+' di '+TROPHIES.length;
   $('rTroph').innerHTML=TROPHIES.map(([id,name,desc])=>'<div class="troph'+(S.trophies[id]?'':' lock')+'">'+TICON+'<b>'+name+'</b><span>'+(S.trophies[id]?dShort(S.trophies[id]):desc)+'</span></div>').join('');
