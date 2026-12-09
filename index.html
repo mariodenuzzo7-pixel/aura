@@ -177,6 +177,11 @@ button:disabled{cursor:default}
     <div class="small" style="margin-top:10px" id="tToday"></div>
   </div>
   <div class="sec">
+    <div class="row sp"><div class="lbl" style="margin:0">Missioni dal vault</div><div class="row" style="gap:6px"><button class="btn ghost sm" id="mExp">Esporta fatte</button><button class="btn ghost sm" id="mImp">Importa</button></div></div>
+    <div id="mList"></div>
+    <input type="file" id="mFile" accept="application/json,.json" class="hide">
+  </div>
+  <div class="sec">
     <div class="row sp"><div class="lbl" style="margin:0">Le tue quest</div><button class="btn ghost sm" id="qAdd">Aggiungi</button></div>
     <div id="qMine"></div>
   </div>
@@ -327,7 +332,7 @@ const hash=s=>{let h=2166136261;for(const c of s){h^=c.charCodeAt(0);h=Math.imul
 const inRange=(d,a,b)=>d>=a&&d<=b;
 
 let S;
-function blank(){return{v:2,name:'',xp:0,coins:0,areas:{pers:50,corpo:50,mente:50,anima:50},habits:[],streak:0,best:0,perfect:0,tokens:0,lastDay:today(),hist:{},vac:null,vacDays:[],quest:{},questLog:[],myQuests:[],focus:{min:25,end:null,log:{}},rewards:DEF_REWARDS.map(([n,c])=>({id:uid(),name:n,cost:c})),redeemed:[],trophies:{},week:null,report:null,chWins:0,theme:'auto',range:30,hp:50,maxLevel:1,events:[],cls:null,accent:'blu',deaths:0,quest2:{},onboarded:false,notes:[],lastBackup:null,created:today()}}
+function blank(){return{v:3,name:'',xp:0,coins:0,areas:{pers:50,corpo:50,mente:50,anima:50},habits:[],streak:0,best:0,perfect:0,tokens:0,lastDay:today(),hist:{},vac:null,vacDays:[],quest:{},questLog:[],myQuests:[],missions:[],focus:{min:25,end:null,log:{}},rewards:DEF_REWARDS.map(([n,c])=>({id:uid(),name:n,cost:c})),redeemed:[],trophies:{},week:null,report:null,chWins:0,theme:'auto',range:30,hp:50,maxLevel:1,events:[],cls:null,accent:'blu',deaths:0,quest2:{},onboarded:false,notes:[],lastBackup:null,created:today()}}
 function migrate(o){
   const s=Object.assign(blank(),o);
   if((o.v||1)<2){
@@ -340,6 +345,7 @@ function migrate(o){
   s.habits.forEach(h=>{if(!('days' in h))h.days=null;if(!h.prog)h.prog={}});
   if(!s.focus.log)s.focus.log={};
   if(typeof s.hp!=='number')s.hp=50;if(!Array.isArray(s.events))s.events=[];if(!s.quest2)s.quest2={};if(!ACCENTS[s.accent])s.accent='blu';
+  if(!Array.isArray(s.missions))s.missions=[];if(s.v<3)s.v=3;
   s.maxLevel=Math.max(s.maxLevel||1,levelOf(s.xp||0));
   return s;
 }
@@ -597,7 +603,7 @@ function renderQuest(){
   $('qHist').innerHTML=log.length?log.map(x=>'<div class="row sp" style="padding:9px 0;border-bottom:1px solid var(--line2)"><span>'+esc(x.t||questText(x.k))+'</span><span class="small" style="white-space:nowrap">'+dShort(x.d)+' · +200</span></div>').join(''):'<div class="empty">Ancora nessuna quest completata.</div>';
   const q2=quest2Today();$('q2').classList.toggle('hide',!q2);
   if(q2){const a2=questArea(q2.k);$('q2Area').textContent='Seconda side quest · '+AREAS[a2];$('q2Txt').textContent=(q2.done?'Fatta: ':'')+questText(q2.k);$('q2Done').classList.toggle('hide',q2.done);$('q2Done').textContent='Fatta · +'+bonus(200,a2)}
-  renderTimer();
+  renderTimer();renderMissions();
 }
 function quest2Today(){if(lv()<5)return null;const t=today(),q1=questToday();if(S.quest2.d!==t||!questText(S.quest2.k)){const pool=questPool(),recent=S.questLog.slice(-30).map(x=>x.k);let i=hash(t+'bis'+(S.name||''))%pool.length,k=0;while((recent.includes(pool[i])||pool[i]===q1.k)&&k<pool.length){i=(i+11)%pool.length;k++}S.quest2={d:t,k:pool[i],done:false};save()}return S.quest2}
 $('q2Done').onclick=()=>{const q=quest2Today();if(!q||q.done)return;q.done=true;S.questLog.push({d:today(),k:q.k,t:questText(q.k)});const a=questArea(q.k),g=gain(200,a);S.areas[a]=clamp(S.areas[a]+2,0,100);commit('+'+g+' aura')};
@@ -610,6 +616,30 @@ function myQuestForm(q){const isNew=!q;q=q||{text:'',area:'pers'};const sel={are
   if(!isNew)$('mqDel').onclick=()=>{S.myQuests=S.myQuests.filter(x=>x!==q);closeSheet();commit()}}
 $('qAdd').onclick=()=>myQuestForm(null);
 $('qMine').addEventListener('click',e=>{const b=e.target.closest('[data-myq]');if(b)myQuestForm(S.myQuests.find(x=>x.id===b.dataset.myq))});
+
+// ---------- Missioni dal vault (coda-attenzione.md → missioni.json → qui; fatte → JSON → 00_Inbox) ----------
+function mRew(u){return{r:300,g:200,v:100}[u]||100}
+function mUrg(u){return{r:'Urgente',g:'Questa settimana',v:'Quando c\'è tempo'}[u]||''}
+function renderMissions(){
+  const t=today(),L=S.missions.slice().sort((a,b)=>(!!a.done-!!b.done)||((a.due||'9999')>(b.due||'9999')?1:(a.due||'9999')<(b.due||'9999')?-1:0));
+  const nf=S.missions.filter(m=>m.done).length;$('mExp').textContent=nf?'Esporta fatte ('+nf+')':'Esporta fatte';$('mExp').disabled=!nf;
+  $('mList').innerHTML=L.length?L.map(m=>{const late=!m.done&&m.due&&m.due<t,canUndo=m.done===t;
+    return '<div class="row sp" style="padding:9px 0;border-bottom:1px solid var(--line2);gap:10px"><div style="min-width:0;flex:1"><div'+(m.done?' class="muted" style="text-decoration:line-through"':'')+'>'+esc(m.text)+'</div><div class="small"'+(late?' style="color:#c0392b"':'')+'>'+(m.done?'Compiuta '+dShort(m.done)+' · +'+m.got:mUrg(m.urg)+(m.due?' · '+(late?'scaduta il ':'entro ')+dShort(m.due):'')+' · +'+mRew(m.urg)+(m.due&&!late?' (+50 in tempo)':''))+'</div></div>'+(m.done&&!canUndo?'':'<button class="btn '+(m.done?'ghost':'fill')+' sm" style="flex:none" data-mis="'+esc(m.id)+'">'+(m.done?'Annulla':'Fatta')+'</button>')+'</div>'}).join(''):'<div class="empty">Importa missioni.json dal vault (cartella 90_Sistema/aura): le cose da fare diventano missioni.</div>';
+}
+$('mList').addEventListener('click',e=>{const b=e.target.closest('[data-mis]');if(!b)return;const m=S.missions.find(x=>x.id===b.dataset.mis);if(!m)return;
+  if(m.done){if(m.done!==today())return;ungain(m.got);m.done=null;m.got=0;commit('Missione riaperta');return}
+  const n=mRew(m.urg)+(m.due&&today()<=m.due?50:0);m.done=today();m.got=gain(n);commit('Missione compiuta · +'+m.got+' aura')});
+$('mImp').onclick=()=>$('mFile').click();
+$('mFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const o=JSON.parse(await f.text());if(!o||o.tipo!=='aura-missioni'||!Array.isArray(o.missioni))throw 0;
+  const seen=new Set(),iso=/^\d{4}-\d{2}-\d{2}$/;let nw=0,up=0;
+  for(const x of o.missioni){if(!x||!/^[0-9a-f]{10}$/.test(x.id)||!x.testo)continue;seen.add(x.id);const v={text:String(x.testo).slice(0,140),due:iso.test(x.scadenza)?x.scadenza:null,urg:['r','g','v'].includes(x.urgenza)?x.urgenza:'v'};
+    const m=S.missions.find(y=>y.id===x.id);if(m){Object.assign(m,v);up++}else{S.missions.push(Object.assign({id:x.id,done:null,got:0},v));nw++}}
+  const gone=S.missions.filter(m=>!seen.has(m.id)).length;S.missions=S.missions.filter(m=>seen.has(m.id));
+  commit('Missioni: '+nw+' nuove, '+up+' aggiornate'+(gone?', '+gone+' chiuse':''))}catch(err){toast('File non valido')}};
+$('mExp').onclick=async()=>{const F=S.missions.filter(m=>m.done);if(!F.length)return;const data=JSON.stringify({tipo:'aura-missioni-fatte',v:1,esportato:today(),fatte:F.map(m=>({id:m.id,testo:m.text,data:m.done}))}),name='aura-missioni-fatte-'+today()+'.json';
+  try{const f=new File([data],name,{type:'application/json'});if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:'Missioni fatte'});toast('Salvalo in 00_Inbox del vault');return}}catch(e){if(e&&e.name==='AbortError')return}
+  if(window.top===window)try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'application/json'}));a.download=name;document.body.appendChild(a);a.click();a.remove();toast('Scaricato: mettilo in 00_Inbox del vault');return}catch(e){}
+  toast('Esportazione non riuscita')};
 
 // ---------- Timer ----------
 const REW={15:30,25:50,50:100,90:200};let tick=0;

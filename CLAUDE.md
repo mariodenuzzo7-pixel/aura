@@ -24,7 +24,7 @@ Repo **pubblico** `mariodenuzzo7-pixel/aura`, pubblicato con **GitHub Pages** (b
 
 ## Dati
 - Tutto in `localStorage`, chiave `KEY = 'aura-diario-v1'`, oggetto `S` (vedi `blank()`).
-- **Mai rompere i dati esistenti**: ogni campo nuovo va aggiunto in `blank()` e, se serve, sistemato in `migrate()` (versione schema `S.v`, ora 2).
+- **Mai rompere i dati esistenti**: ogni campo nuovo va aggiunto in `blank()` e, se serve, sistemato in `migrate()` (versione schema `S.v`, ora 3).
 - Backup: Profilo → Esporta backup (file JSON da salvare su iCloud Drive). L'app installata ha dati separati da Safari.
 - Funzioni chiave: `load`, `save`, `migrate`, `commit`, `renderAll`.
 
@@ -36,6 +36,7 @@ Repo **pubblico** `mariodenuzzo7-pixel/aura`, pubblicato con **GitHub Pages** (b
 - **Aura (XP) e livelli**: soglia `lvFloor(L) = 250·L·(L−1)`; monete = XP/10; bonus monete a ogni livello nuovo; sblocchi in `UNLOCKS` (titoli, colori `ACCENTS`, 2ª side quest, timer 90 min…). Classe dal livello 10 (`CLASSES`, +20% su un'area).
 - **Serie**: giornata perfetta = +100 aura; ogni 7 perfette un **gettone di riparazione** (max 3, 5 dal liv. 8). Ferie (`vac`, `vacDays`) congelano tutto.
 - **Side quest** giornaliere (`QUESTS`, cambio una volta) + **quest personali**; **timer di concentrazione** (25/50/90 min, ricompense in `REW`).
+- **Missioni dal vault** (`S.missions`: `{id,text,due,urg,done,got}`): Importa `missioni.json` (generato dal second brain di Mario, `tipo:'aura-missioni'`) → Fatta = 300/200/100 aura per urgenza r/g/v, +50 se entro scadenza; Annulla solo in giornata; Esporta fatte → `aura-missioni-fatte-*.json` (`tipo:'aura-missioni-fatte'`). A ogni import restano solo le missioni presenti nel file. **I contenuti delle missioni non vanno mai nel repo.**
 - **Negozio premi** (ricompense con costo in monete), **trofei** (`TROPHIES`), **sfida e resoconto settimanale**, **grafico**.
 - **Test iniziale** di 12 domande (`QS`) per le aree di partenza.
 - Schede: **Oggi · Abitudini · Quest · Premi · Profilo**.
@@ -48,3 +49,4 @@ Repo **pubblico** `mariodenuzzo7-pixel/aura`, pubblicato con **GitHub Pages** (b
 ## Cronologia
 - 06/12: prima versione; poi giorni, quantità, premi, trofei, settimana, tema scuro; acqua con bicchiere animato.
 - 07/12: sfida settimanale senza sfide impossibili; punti vita e ricompense dei livelli.
+- 09/12: missioni dal vault (import/export JSON), schema v3.
